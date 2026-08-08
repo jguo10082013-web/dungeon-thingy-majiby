@@ -13,6 +13,10 @@
         <p class="eyebrow">NIGHT WATCH // PVE</p>
         <h1>Defeat the <span>John Skeletons</span></h1>
       </div>
+      <div class="code-console" aria-label="Secret code console">
+        <input id="codeInput" type="text" placeholder="Enter code" autocomplete="off" />
+        <span id="codeStatus">CODE LOCKED</span>
+      </div>
       <div class="header-actions">
         <button id="pauseButton" class="ghost-button">Pause</button>
         <button id="restartTop" class="ghost-button">Restart run</button>
@@ -32,6 +36,7 @@
     <section class="game-layout">
       <div class="arena-wrap">
         <canvas id="game" width="960" height="600" aria-label="Game arena"></canvas>
+        <button id="arenaPause" class="arena-pause">Pause</button>
         <div id="waveBanner" class="wave-banner">WAVE 1</div>
         <div id="overlay" class="overlay visible">
           <div class="overlay-card">
@@ -83,6 +88,7 @@
             <li>Clear wave 30 to win. Zero health ends the run.</li>
             <li>Gojo Mode: Q Blue, E Red, R Purple, F Void.</li>
             <li>Awakening: Q / E / R become Maximum Output. F remains Void.</li>
+            <li>Awakening: G activates Hollow Purple Nuke.</li>
           </ul>
         </div>
       </aside>

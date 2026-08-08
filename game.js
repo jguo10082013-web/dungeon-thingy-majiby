@@ -6,12 +6,13 @@ const ui = {
   wave: document.getElementById('wave'), remaining: document.getElementById('remaining'),
   points: document.getElementById('points'), overlay: document.getElementById('overlay'),
   start: document.getElementById('startButton'), banner: document.getElementById('waveBanner'),
-  message: document.getElementById('shopMessage'), pause: document.getElementById('pauseButton')
+  message: document.getElementById('shopMessage'), pause: document.getElementById('pauseButton'),
+  arenaPause: document.getElementById('arenaPause'), codeInput: document.getElementById('codeInput'), codeStatus: document.getElementById('codeStatus')
 };
 
 const abilityBar = document.createElement('div');
 abilityBar.className = 'ability-bar';
-abilityBar.innerHTML = '<div class="ability-chip" data-a="blue"><b>Q</b>Lapse Blue</div><div class="ability-chip" data-a="red"><b>E</b>Reversal Red</div><div class="ability-chip" data-a="purple"><b>R</b>Hollow Purple</div><div class="ability-chip" data-a="void"><b>F</b>Infinite Void</div>';
+abilityBar.innerHTML = '<div class="ability-chip" data-a="blue"><b>Q</b>Lapse Blue</div><div class="ability-chip" data-a="red"><b>E</b>Reversal Red</div><div class="ability-chip" data-a="purple"><b>R</b>Hollow Purple</div><div class="ability-chip" data-a="void"><b>F</b>Infinite Void</div><div class="ability-chip" data-a="nuke"><b>G</b>Hollow Purple Nuke</div>';
 arena.appendChild(abilityBar);
 const voidText = document.createElement('div');
 voidText.className = 'void-text';
@@ -29,13 +30,13 @@ const weapons = {
 const slotWeapons = ['pistol','repeater','scatter','bomb','gojo','awakening'];
 const cooldownLengths = { blue:5, red:7, purple:15, void:30 };
 
-let state, player, enemies, bullets, particles, effects, keys, mouse, lastTime, nextWaveTimer;
+let state, player, enemies, bullets, particles, effects, keys, mouse, lastTime, nextWaveTimer, cheatsUnlocked=false;
 
 function resetGame() {
-  state = { running:false, paused:false, wave:1, points:0, weapon:'pistol', owned:new Set(['pistol']), lastShot:0, shake:0, bossSpawned:false, voidUntil:0, comboCooldown:0, cooldowns:{blue:0,red:0,purple:0,void:0}, windup:null };
+  state = { running:false, paused:false, wave:1, points:0, weapon:'pistol', owned:new Set(['pistol']), lastShot:0, shake:0, bossSpawned:false, voidUntil:0, cheats:cheatsUnlocked, playerHealTimer:3, cooldowns:{blue:0,red:0,purple:0,void:0,nuke:0}, windup:null };
   player = { x:canvas.width/2, y:canvas.height/2, r:15, health:100, maxHealth:100, speed:250, invuln:0 };
   enemies=[]; bullets=[]; particles=[]; effects=[]; keys={}; mouse={x:canvas.width/2,y:canvas.height/2,down:false};
-  clearTimeout(nextWaveTimer); ui.pause.textContent='Pause'; abilityBar.style.display='none';
+  clearTimeout(nextWaveTimer); ui.pause.textContent=ui.arenaPause.textContent='Pause'; abilityBar.style.display='none';
   updateHUD(); updateShop(); drawFrame();
 }
 
@@ -64,10 +65,11 @@ function update(dt,time) {
   const len=Math.hypot(dx,dy)||1;
   if(!state.windup){player.x=clamp(player.x+dx/len*player.speed*dt,player.r,canvas.width-player.r);player.y=clamp(player.y+dy/len*player.speed*dt,player.r,canvas.height-player.r);}
   player.invuln=Math.max(0,player.invuln-dt);
+  state.playerHealTimer-=dt;if(state.playerHealTimer<=0){state.playerHealTimer+=3;if(player.health<player.maxHealth){player.health=Math.min(player.maxHealth,player.health+1);updateHUD();}}
 
   if(state.windup && now>=state.windup.ends){
     const type=state.windup.type;state.windup=null;
-    if(type==='red')fireRed();else if(type==='purple')firePurple();else fireAwakenedPurple();
+    if(type==='red')fireRed();else if(type==='purple')firePurple();else if(type==='awakenPurple')fireAwakenedPurple();else detonateNuke(state.windupTargetX,state.windupTargetY);
   }
   if(!['gojo','awakening'].includes(state.weapon)&&!state.windup&&(mouse.down||keys[' '])&&time-state.lastShot>=weapons[state.weapon].cooldown) shoot(time);
 
@@ -88,11 +90,9 @@ function update(dt,time) {
     }
     if(e.type==='maxRed'){
       e.oldX=e.x;e.oldY=e.y;e.x+=e.vx*dt;e.y+=e.vy*dt;e.trail.push({x:e.x,y:e.y,life:.55});e.trail.forEach(t=>t.life-=dt);e.trail=e.trail.filter(t=>t.life>0);
-      // Use the whole travelled segment so the fast orb cannot tunnel through Blue.
-      const blue=effects.find(b=>b.type==='maxBlue'&&b.life>0&&distanceToSegment(b.x,b.y,e.oldX,e.oldY,e.x,e.y)<b.r+e.r);
-      if(blue&&!e.dead&&now>=state.comboCooldown){e.dead=true;blue.life=0;triggerMaximumCollision(e.x,e.y,now);}
-      enemies.forEach(j=>{if(!e.dead&&!j.dead&&!e.hit.has(j)&&distanceToSegment(j.x,j.y,e.oldX,e.oldY,e.x,e.y)<j.r+e.r){e.hit.add(j);j.health-=100;e.dead=true;j.hit=.2;if(j.health<=0)killEnemy(j);}});
+      enemies.forEach(j=>{if(!j.dead&&!e.hit.has(j)&&distanceToSegment(j.x,j.y,e.oldX,e.oldY,e.x,e.y)<j.r+e.r){e.hit.add(j);j.health-=100;j.hit=.2;if(j.health<=0)killEnemy(j);}});
     }
+    if(e.type==='nukeBlue'||e.type==='nukeRed'){e.age+=dt;if(e.age<e.travel){e.x+=e.vx*dt;e.y+=e.vy*dt;}else{e.x=e.targetX;e.y=e.targetY;}}
     if(e.type==='maxPurple'){
       e.oldX=e.x;e.oldY=e.y;e.x+=e.vx*dt;e.y+=e.vy*dt;
       enemies.forEach(j=>{if(!j.dead&&!e.hit.has(j)&&distanceToSegment(j.x,j.y,e.oldX,e.oldY,e.x,e.y)<j.r+e.r){e.hit.add(j);j.health-=200;j.hit=.25;if(j.health<=0)killEnemy(j);}});
@@ -179,6 +179,7 @@ function explode(x,y,damage){
 function useAbility(type,time){
   if(!state.running||state.paused||!['gojo','awakening'].includes(state.weapon)||state.windup||time<state.cooldowns[type])return;
   if(state.weapon==='awakening'){useAwakeningAbility(type,time);return;}
+  if(type==='nuke')return;
   state.cooldowns[type]=time+cooldownLengths[type];
   if(type==='blue')effects.push({type:'blue',x:player.x,y:player.y,life:5});
   if(type==='red'){state.windup={type:'red',ends:time+1};player.invuln=0;showBanner('REVERSAL RED');}
@@ -187,6 +188,7 @@ function useAbility(type,time){
   updateAbilityBar(time);
 }
 function useAwakeningAbility(type,time){
+  if(type==='nuke'){useHollowPurpleNuke(time);return;}
   const lengths={blue:5,red:7,purple:20,void:30};state.cooldowns[type]=time+lengths[type];
   if(type==='blue'){effects.push({type:'maxBlue',x:player.x,y:player.y,r:15,life:10});showBanner('LAPSE BLUE: MAXIMUM OUTPUT');}
   if(type==='red'){const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);effects.push({type:'maxRed',x:player.x,y:player.y,oldX:player.x,oldY:player.y,vx:Math.cos(a)*760,vy:Math.sin(a)*760,r:10,life:2,trail:[],hit:new Set()});showBanner('REVERSAL RED: MAXIMUM OUTPUT');}
@@ -195,10 +197,21 @@ function useAwakeningAbility(type,time){
   updateAbilityBar(time);
 }
 function fireAwakenedPurple(){const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);effects.push({type:'maxPurple',x:player.x,y:player.y,oldX:player.x,oldY:player.y,vx:Math.cos(a)*500,vy:Math.sin(a)*500,r:10,life:3,hit:new Set()});state.shake=16;}
-function triggerMaximumCollision(x,y,time){state.comboCooldown=time+120;effects.push({type:'comboBlast',x,y,radius:180,life:.8,maxLife:.8,didDamage:false});showBanner('UNLIMITED HOLLOW: 500 DAMAGE');burst(x,y,'#d85cff',70);}
+function useHollowPurpleNuke(time){
+  state.cooldowns.nuke=time+120;const tx=mouse.x,ty=mouse.y,dx=tx-player.x,dy=ty-player.y;
+  state.windup={type:'nuke',ends:time+1.7};state.windupTargetX=tx;state.windupTargetY=ty;player.invuln=1.7;
+  effects.push({type:'nukeBlue',x:player.x,y:player.y,targetX:tx,targetY:ty,vx:dx/.7,vy:dy/.7,travel:.7,age:0,r:15,life:1.75,delay:0});
+  effects.push({type:'nukeRed',x:player.x,y:player.y,targetX:tx,targetY:ty,vx:dx/.65,vy:dy/.65,travel:.65,age:0,r:11,life:1.75,delay:.75});
+  showBanner('HOLLOW PURPLE NUKE');updateAbilityBar(time);
+}
+function detonateNuke(x,y){
+  effects=effects.filter(e=>e.type!=='nukeBlue'&&e.type!=='nukeRed');
+  effects.push({type:'comboBlast',x,y,radius:Math.hypot(canvas.width,canvas.height),life:.8,maxLife:.8,didDamage:true});
+  [...enemies].forEach(j=>{if(!j.dead){j.health-=500;j.hit=.4;if(j.health<=0)killEnemy(j);}});state.shake=28;burst(x,y,'#d85cff',100);
+}
 function fireRed(){const a=Math.atan2(mouse.y-player.y,mouse.x-player.x),ex=player.x+Math.cos(a)*1200,ey=player.y+Math.sin(a)*1200;enemies.forEach(e=>{if(distanceToSegment(e.x,e.y,player.x,player.y,ex,ey)<e.r+1){e.health-=50;e.hit=.2;if(e.health<=0)killEnemy(e);}});effects.push({type:'red',x:player.x,y:player.y,x2:ex,y2:ey,life:.22});state.shake=9;}
 function firePurple(){const a=Math.atan2(mouse.y-player.y,mouse.x-player.x);effects.push({type:'purple',x:player.x,y:player.y,oldX:player.x,oldY:player.y,vx:Math.cos(a)*410,vy:Math.sin(a)*410,life:3,hit:new Set()});state.shake=12;}
-function isPurpleInvulnerable(){return state.windup?.type==='purple'||state.windup?.type==='awakenPurple';}
+function isPurpleInvulnerable(){return state.windup?.type==='purple'||state.windup?.type==='awakenPurple'||state.windup?.type==='nuke';}
 
 function killEnemy(e){
   if(e.dead)return;
@@ -219,13 +232,14 @@ function drawFrame(){
   effects.forEach(drawEffect);particles.forEach(p=>{ctx.globalAlpha=Math.min(1,p.life*3);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,p.r,p.r);});ctx.globalAlpha=1;
   bullets.forEach(b=>{ctx.fillStyle=b.explosive?'#ff7a45':'#fff7c2';ctx.shadowColor=b.explosive?'#ff4f2e':'#c7ff4a';ctx.shadowBlur=12;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,7);ctx.fill();ctx.shadowBlur=0;});
   enemies.forEach(drawSkeleton);drawPlayer();
-  if(state?.windup){const total=state.windup.type==='purple'?5:state.windup.type==='awakenPurple'?2:1,remaining=Math.max(0,state.windup.ends-performance.now()/1000);ctx.fillStyle='#fff';ctx.font='800 13px ui-monospace';ctx.textAlign='center';ctx.fillText(`${state.windup.type.toUpperCase()} ${remaining.toFixed(1)}`,player.x,player.y-30);ctx.strokeStyle=state.windup.type.includes('urple')?'#8f55ff':'#ff4f5e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x,player.y,23,-Math.PI/2,-Math.PI/2+(1-remaining/total)*Math.PI*2);ctx.stroke();}
+  if(state?.windup){const total=state.windup.type==='purple'?5:state.windup.type==='awakenPurple'?2:state.windup.type==='nuke'?1.7:1,remaining=Math.max(0,state.windup.ends-performance.now()/1000);ctx.fillStyle='#fff';ctx.font='800 13px ui-monospace';ctx.textAlign='center';ctx.fillText(`${state.windup.type.toUpperCase()} ${remaining.toFixed(1)}`,player.x,player.y-30);ctx.strokeStyle=state.windup.type.includes('urple')||state.windup.type==='nuke'?'#8f55ff':'#ff4f5e';ctx.lineWidth=3;ctx.beginPath();ctx.arc(player.x,player.y,23,-Math.PI/2,-Math.PI/2+(1-remaining/total)*Math.PI*2);ctx.stroke();}
   ctx.restore();
 }
 function drawEffect(e){
   if(e.type==='maxBlue'){ctx.save();ctx.shadowColor='#25a7ff';ctx.shadowBlur=34;ctx.fillStyle='#f8fdff';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.strokeStyle='#168cff';ctx.lineWidth=5;for(let i=0;i<7;i++){const a=performance.now()*.004+i*.9,rr=e.r+8+(i%3)*4;ctx.beginPath();ctx.arc(e.x+Math.cos(a)*rr,e.y+Math.sin(a)*rr,2+i%2,0,7);ctx.stroke();}ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(e.x,e.y,220,0,7);ctx.stroke();ctx.restore();}
   if(e.type==='maxRed'){ctx.save();ctx.strokeStyle='#ff294d';ctx.shadowColor='#ff0026';ctx.shadowBlur=15;ctx.lineWidth=3;e.trail.forEach((t,i)=>{const n=e.trail[i-1];if(n){ctx.globalAlpha=t.life/.55;ctx.beginPath();ctx.moveTo(n.x,n.y);ctx.lineTo(t.x+(Math.random()-.5)*12,t.y+(Math.random()-.5)*12);ctx.stroke();}});ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.restore();}
   if(e.type==='maxPurple'){ctx.save();ctx.shadowColor='#c03cff';ctx.shadowBlur=35;ctx.fillStyle='#a027ef';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.strokeStyle='#f1b6ff';ctx.lineWidth=3;ctx.stroke();ctx.restore();}
+  if(e.type==='nukeBlue'||e.type==='nukeRed'){ctx.save();const blue=e.type==='nukeBlue',color=blue?'#168cff':'#ff294d';ctx.globalAlpha=e.delay>0?.22:1;ctx.shadowColor=color;ctx.shadowBlur=32;ctx.fillStyle=blue?'#f8fdff':'#fff4f5';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,7);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=4;for(let i=0;i<6;i++){const a=performance.now()*.008+i;ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*e.r,e.y+Math.sin(a)*e.r);ctx.lineTo(e.x+Math.cos(a+.2)*(e.r+12),e.y+Math.sin(a+.2)*(e.r+12));ctx.stroke();}ctx.restore();}
   if(e.type==='comboBlast'){ctx.save();const p=1-e.life/e.maxLife;ctx.globalAlpha=Math.min(1,e.life*2);ctx.fillStyle='rgba(157,40,238,.35)';ctx.strokeStyle='#e16aff';ctx.shadowColor='#b300ff';ctx.shadowBlur=32;ctx.lineWidth=7;ctx.beginPath();ctx.arc(e.x,e.y,e.radius*p,0,7);ctx.fill();ctx.stroke();for(let i=0;i<10;i++){const a=i*.63+performance.now()*.006;ctx.beginPath();ctx.moveTo(e.x+Math.cos(a)*30,e.y+Math.sin(a)*30);ctx.lineTo(e.x+Math.cos(a+.15)*e.radius*p,e.y+Math.sin(a+.15)*e.radius*p);ctx.stroke();}ctx.restore();}
   if(e.type==='boneBullet'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle);ctx.fillStyle='#fff0dc';ctx.shadowColor='#ff5c72';ctx.shadowBlur=8;ctx.fillRect(-e.w/2,-e.h/2,e.w,e.h);ctx.restore();}
   if(e.type==='bossBone'){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.angle||0);ctx.globalAlpha=e.delay>0?.28:1;ctx.fillStyle=e.delay>0?'#ff536a':'#f1ead7';ctx.shadowColor='#ff3657';ctx.shadowBlur=e.delay>0?12:5;ctx.fillRect(-e.w/2,-e.h/2,e.w,e.h);ctx.fillRect(-e.w,-e.h/2,2*e.w,4);ctx.fillRect(-e.w,e.h/2-4,2*e.w,4);ctx.restore();}
@@ -256,15 +270,18 @@ function drawPlayer(){
 
 function loop(time){const dt=Math.min(.033,(time-(lastTime||time))/1000);lastTime=time;update(dt,time);drawFrame();requestAnimationFrame(loop);}
 function endGame(win){state.running=false;mouse.down=false;ui.pause.textContent='Pause';ui.overlay.innerHTML=`<div class="overlay-card"><p class="eyebrow">${win?'SHIFT COMPLETE':'RUN ENDED'}</p><h2>${win?'King John defeated!':'The Johns got you.'}</h2><p>${win?'You cleared wave 30 and defeated the final boss.':'Your health reached zero on wave '+state.wave+'. Give it another shot.'}</p><div class="control-grid"><div><kbd>${state.points}</kbd><span>bone points earned this run</span></div><div><kbd>${state.wave}</kbd><span>highest wave reached</span></div></div><button id="playAgain" class="primary-button">Play again</button></div>`;ui.overlay.classList.add('visible');document.getElementById('playAgain').onclick=startGame;}
-function togglePause(){if(!state.running)return;state.paused=!state.paused;ui.pause.textContent=state.paused?'Resume':'Pause';if(state.paused){ui.overlay.innerHTML='<div class="overlay-card"><p class="eyebrow">GAME PAUSED</p><h2>Catch your breath.</h2><p>The John Skeletons will wait. Press Escape or Resume to continue.</p><button id="resumeButton" class="primary-button">Resume</button></div>';ui.overlay.classList.add('visible');document.getElementById('resumeButton').onclick=togglePause;}else{ui.overlay.classList.remove('visible');lastTime=performance.now();}}
+function togglePause(){if(!state.running)return;state.paused=!state.paused;ui.pause.textContent=ui.arenaPause.textContent=state.paused?'Resume':'Pause';if(state.paused){ui.overlay.innerHTML='<div class="overlay-card"><p class="eyebrow">GAME PAUSED</p><h2>Catch your breath.</h2><p>The John Skeletons will wait. Press Escape or Resume to continue.</p><button id="resumeButton" class="primary-button">Resume</button></div>';ui.overlay.classList.add('visible');document.getElementById('resumeButton').onclick=togglePause;}else{ui.overlay.classList.remove('visible');lastTime=performance.now();}}
 function updateHUD(){ui.healthText.textContent=`${Math.max(0,Math.ceil(player.health))} / ${player.maxHealth}`;ui.healthBar.style.width=`${Math.max(0,player.health)}%`;ui.healthBar.style.background=player.health<35?'#ff4f5e':'';ui.wave.textContent=state.wave;const alive=enemies.filter(e=>!e.dead).length;ui.remaining.textContent=alive||(state.wave===30&&state.bossSpawned?'BOSS':enemyCountForWave(state.wave));ui.points.textContent=Math.floor(state.points);}
 function updateShop(){document.querySelectorAll('.weapon').forEach(btn=>{const id=btn.dataset.weapon,w=weapons[id];btn.classList.toggle('selected',state.weapon===id);btn.disabled=!state.owned.has(id)&&state.points<w.cost;btn.querySelector(':scope > strong').textContent=state.owned.has(id)?(state.weapon===id?'EQUIPPED':'OWNED'):w.cost;});abilityBar.style.display=['gojo','awakening'].includes(state.weapon)?'flex':'none';updateAbilityBar(performance.now()/1000);}
-function updateAbilityBar(now){abilityBar.querySelectorAll('.ability-chip').forEach(chip=>{const type=chip.dataset.a,left=Math.max(0,state.cooldowns[type]-now);chip.classList.toggle('ready',left<=0&&!state.windup);const max=state.weapon==='awakening'&&type!=='void',names=max?{blue:'Blue Maximum',red:'Red Maximum',purple:'Purple Maximum',void:'Infinite Void'}:{blue:'Lapse Blue',red:'Reversal Red',purple:'Hollow Purple',void:'Infinite Void'};chip.innerHTML=`<b>${{blue:'Q',red:'E',purple:'R',void:'F'}[type]}</b>${names[type]}${left>0?' '+left.toFixed(1)+'s':''}`;});}
+function updateAbilityBar(now){abilityBar.querySelectorAll('.ability-chip').forEach(chip=>{const type=chip.dataset.a;chip.style.display=type==='nuke'&&state.weapon!=='awakening'?'none':'';const left=Math.max(0,state.cooldowns[type]-now);chip.classList.toggle('ready',left<=0&&!state.windup);const names=state.weapon==='awakening'?{blue:'Blue Maximum',red:'Red Maximum',purple:'Purple Maximum',void:'Infinite Void',nuke:'Hollow Purple Nuke'}:{blue:'Lapse Blue',red:'Reversal Red',purple:'Hollow Purple',void:'Infinite Void',nuke:'Hollow Purple Nuke'};chip.innerHTML=`<b>${{blue:'Q',red:'E',purple:'R',void:'F',nuke:'G'}[type]}</b>${names[type]}${left>0?' '+left.toFixed(1)+'s':''}`;});}
 function equip(id){const w=weapons[id];if(!state.owned.has(id)){ui.message.textContent=`Slot ${w.slot} locked — ${w.cost} points`;return;}state.weapon=id;ui.message.textContent=`[${w.slot}] ${w.name} equipped`;updateShop();}
 
+function skipToStage(){if(!state.running)return;const answer=prompt('Skip to which stage? Enter 1 through 30.',String(state.wave));if(answer===null)return;const target=Math.floor(Number(answer));if(!Number.isFinite(target)||target<1||target>30){showBanner('STAGE MUST BE 1-30');return;}clearTimeout(nextWaveTimer);enemies=[];bullets=[];effects=[];state.wave=target;state.bossSpawned=false;spawnWave();}
+
 document.querySelectorAll('.weapon').forEach(btn=>btn.addEventListener('click',()=>{const id=btn.dataset.weapon,w=weapons[id];if(!state.owned.has(id)){if(state.points<w.cost)return;state.points-=w.cost;state.owned.add(id);}equip(id);updateHUD();}));
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if('123456'.includes(k))equip(slotWeapons[Number(k)-1]);if(k==='escape')togglePause();if(k==='q')useAbility('blue',performance.now()/1000);if(k==='e')useAbility('red',performance.now()/1000);if(k==='r')useAbility('purple',performance.now()/1000);if(k==='f')useAbility('void',performance.now()/1000);});
+addEventListener('keydown',e=>{if(e.target===ui.codeInput)return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();if(e.repeat)return;keys[k]=true;if('123456'.includes(k))equip(slotWeapons[Number(k)-1]);if(k==='escape')togglePause();if(k==='q')useAbility('blue',performance.now()/1000);if(k==='e')useAbility('red',performance.now()/1000);if(k==='r')useAbility('purple',performance.now()/1000);if(k==='f')useAbility('void',performance.now()/1000);if(k==='g')useAbility('nuke',performance.now()/1000);if(state.cheats&&k==='v'){Object.keys(state.cooldowns).forEach(type=>state.cooldowns[type]=0);showBanner('COOLDOWNS RESET');}if(state.cheats&&k==='b'){player.health=player.maxHealth;updateHUD();showBanner('HP RESTORED');}if(state.cheats&&k==='c')skipToStage();});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
 canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*canvas.width/r.width;mouse.y=(e.clientY-r.top)*canvas.height/r.height;});canvas.addEventListener('mousedown',()=>mouse.down=true);addEventListener('mouseup',()=>mouse.down=false);
-ui.start.onclick=startGame;ui.pause.onclick=togglePause;document.getElementById('restartTop').onclick=startGame;
+ui.codeInput.addEventListener('input',()=>{if(ui.codeInput.value==='Jason is awesome'){cheatsUnlocked=true;state.cheats=true;ui.codeInput.parentElement.classList.add('unlocked');ui.codeStatus.textContent='UNLOCKED: V RESET / B HEAL / C STAGE';}});
+ui.start.onclick=startGame;ui.pause.onclick=togglePause;ui.arenaPause.onclick=togglePause;document.getElementById('restartTop').onclick=startGame;
 resetGame();lastTime=performance.now();requestAnimationFrame(loop);
