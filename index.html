@@ -2,113 +2,92 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Defeat the John Skeletons</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f1a" />
+  <title>Nightfall: John Skeletons</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="game-shell">
-    <header>
-      <div>
-        <p class="eyebrow">NIGHT WATCH // PVE</p>
-        <h1>Defeat the <span>John Skeletons</span></h1>
-      </div>
-      <div class="code-console" aria-label="Secret code console">
-        <input id="codeInput" type="text" placeholder="Enter code" autocomplete="off" />
-        <span id="codeStatus">CODE LOCKED</span>
-      </div>
-      <div class="header-actions">
-        <button id="mainMenuButton" class="ghost-button">Main menu</button>
-        <button id="pauseButton" class="ghost-button">Pause</button>
-        <button id="restartTop" class="ghost-button">Restart run</button>
+  <div class="app-shell">
+    <header class="topbar">
+      <button class="brand" id="brandHome" aria-label="Return to main menu">
+        <span class="brand-mark">✦</span>
+        <span><b>NIGHTFALL</b><small>JOHN SKELETONS</small></span>
+      </button>
+      <div class="top-actions">
+        <button class="device-pill" id="deviceMode" title="Switch between phone, laptop, and automatic controls">LAPTOP MODE</button>
+        <div class="code-console" id="codeConsole" aria-label="Admin code console"><input id="codeInput" type="text" placeholder="Admin code" autocomplete="off" spellcheck="false" /><span id="codeStatus">ADMIN LOCKED</span></div>
+        <button class="icon-button" id="soundButton" aria-label="Toggle sound">♫</button>
+        <button class="icon-button" id="pauseTop" aria-label="Pause game">Ⅱ</button>
       </div>
     </header>
 
-    <section class="hud" aria-label="Game stats">
-      <div class="health-card">
-        <div class="stat-row"><span>Health</span><strong id="healthText">100 / 100</strong></div>
-        <div class="meter"><div id="healthBar"></div></div>
-      </div>
-      <div class="stat-card"><span>Wave</span><strong><b id="wave">1</b> / <b id="maxWave">30</b></strong></div>
-      <div class="stat-card"><span>Johns left</span><strong id="remaining">5</strong></div>
-      <div class="stat-card points"><span>Bone points</span><strong id="points">0</strong></div>
-    </section>
-
-    <section class="game-layout">
-      <div class="arena-wrap">
-        <canvas id="game" width="960" height="600" aria-label="Game arena"></canvas>
-        <button id="arenaPause" class="arena-pause">Pause</button>
-        <div id="waveBanner" class="wave-banner">WAVE 1</div>
-        <section id="entityDashboard" class="entity-dashboard" aria-label="Entity spawner dashboard">
-          <div class="entity-dashboard-head"><span>ENTITY SPAWNER</span><button id="closeEntityDashboard" type="button" aria-label="Close entity spawner">×</button></div>
-          <p>Cheat unlocked · press Z to toggle</p>
-          <div id="entityList" class="entity-list"></div>
-        </section>
-        <div id="overlay" class="overlay visible">
-          <div class="overlay-card">
-            <p class="eyebrow">YOUR SHIFT BEGINS</p>
-            <h2>Survive all 30 waves.</h2>
-            <p>Every enemy is named John Skeleton. Keep moving, keep firing, and spend your points wisely.</p>
-            <div class="control-grid">
-              <div><kbd>WASD</kbd><span>or arrow keys to move</span></div>
-              <div><kbd>CLICK</kbd><span>aim and shoot</span></div>
-              <div><kbd>SPACE</kbd><span>shoot nearest John</span></div>
-              <div><kbd>1—8</kbd><span>quick-switch weapon slots</span></div>
-            </div>
-            <button id="startButton" class="primary-button">Start game</button>
+    <main>
+      <section id="menuScreen" class="screen menu-screen">
+        <div class="menu-copy">
+          <p class="eyebrow">A POCKET-SIZED DUNGEON RUN</p>
+          <h1>Descend into<br><span>the quiet dark.</span></h1>
+          <p class="lead">A relaxing, fast little RPG about good aim, clean dodges, and ten floors of very rude skeletons.</p>
+          <div class="menu-buttons">
+            <button class="primary-button" id="playButton">Begin run <span>→</span></button>
+            <button class="secondary-button" id="heroButton">Choose character</button>
+            <button class="secondary-button" id="guideButton">How to play</button>
+            <button class="secondary-button" id="shopButton">Open the shop <span class="menu-coins">◆ <b id="menuPoints">0</b></span></button>
           </div>
+          <div class="quick-facts"><span><i>10</i> floors</span><span><i>3</i> dash charges</span><span><i>0</i> accounts</span></div>
         </div>
-      </div>
+        <div class="menu-art" aria-hidden="true">
+          <div class="moon"></div><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div>
+          <div class="ruin ruin-a"></div><div class="ruin ruin-b"></div><div class="ruin ruin-c"></div>
+          <div class="hero-figure"><div class="hero-cape"></div><div class="hero-head"></div><div class="hero-body"></div><div class="hero-gun"></div></div>
+          <div class="art-tag"><span>FLOOR 01</span><b>THE WHISPERING ENTRY</b></div>
+        </div>
+      </section>
 
-      <aside>
-        <div class="panel shop-panel">
-          <p class="eyebrow">ARMORY</p>
-          <h2>Weapons</h2>
-          <p class="aside-copy">Each John drops <strong>5 points</strong>. Upgrades apply instantly.</p>
-          <button class="weapon selected" data-weapon="pistol">
-            <span><i>01</i><b>Bone Pistol</b><small>Steady single shots</small></span><strong>FREE</strong>
-          </button>
-          <button class="weapon" data-weapon="repeater">
-            <span><i>02</i><b>Silver Repeater</b><small>Fast, hard-hitting rounds</small></span><strong>25</strong>
-          </button>
-          <button class="weapon" data-weapon="scatter">
-            <span><i>03</i><b>Grave Scattergun</b><small>Five-shot close-range burst</small></span><strong>70</strong>
-          </button>
-          <button class="weapon" data-weapon="bomb">
-            <span><i>04</i><b>Bone Bomb</b><small>Explosive RPG projectile</small></span><strong>140</strong>
-          </button>
-          <button class="weapon" data-weapon="gojo">
-            <span><i>05</i><b>Gojo Mode</b><small>Q / E / R / F abilities</small></span><strong>500</strong>
-          </button>
-          <button class="weapon" data-weapon="awakening">
-            <span><i>06</i><b>Awakening Mode</b><small>Maximum Output abilities</small></span><strong>1000</strong>
-          </button>
-          <button class="weapon" data-weapon="sukuna">
-            <span><i>07</i><b>Sukuna Mode</b><small>M1 Dismantle / E Cleave / R Fuga / F World / G Shrine</small></span><strong>5000</strong>
-          </button>
-          <button class="weapon" data-weapon="heian">
-            <span><i>08</i><b>Heian Era Mode</b><small>M1 Dismantle / Q Chant / E / R / F / G</small></span><strong>10000</strong>
-          </button>
-          <p id="shopMessage" class="shop-message">Bone Pistol equipped</p>
+      <section id="gameScreen" class="screen game-screen hidden">
+        <div class="game-header">
+          <div><p class="eyebrow">DUNGEON RUN</p><h2 id="floorTitle">Floor 01 <span>· The Whispering Entry</span></h2></div>
+          <div class="run-actions"><button class="tiny-button" id="runShopButton">Shop</button><button class="tiny-button" id="inventoryButton">Inventory</button><button class="tiny-button" id="menuButton">Menu</button><button class="tiny-button" id="restartButton">Restart floor</button></div>
+        </div>
+        <div class="hud-row">
+          <div class="stat-panel health-panel"><div class="stat-label"><span>VITALITY</span><b id="healthText">100 / 100</b></div><div class="meter"><i id="healthBar"></i></div></div>
+          <div class="stat-panel"><span class="stat-label">FLOOR <b id="floorNumber">01</b></span><strong id="enemyCount">0</strong><small>targets left</small></div>
+          <div class="stat-panel"><span class="stat-label">BONE COINS</span><strong id="pointsText">0</strong><small>run total</small></div>
+          <div class="stat-panel dash-panel"><span class="stat-label">DASH</span><div class="dash-pips" id="dashPips"><i></i><i></i><i></i></div><small id="dashText">3 ready</small></div>
         </div>
 
-        <div class="panel instructions">
-          <p class="eyebrow">FIELD NOTES</p>
-          <ul>
-            <li>Wave 1 begins with 5 Johns.</li>
-            <li>Each wave adds one more; wave 30 has 50.</li>
-            <li>Clear wave 30 to win. Zero health ends the run.</li>
-            <li>Gojo Mode: Q Blue, E Red, R Purple, F Void.</li>
-            <li>Awakening: Q / E / R become Maximum Output. F remains Void.</li>
-            <li>Awakening: G activates Hollow Purple Nuke.</li>
-            <li>Sukuna: M1 Dismantle, E Cleave, R Fuga, F World Slash, G Shrine.</li>
-            <li>Heian Era: Sukuna's abilities at double damage. Q stores Chant fragments.</li>
-            <li>Secret code unlocks Z: open the entity spawner and choose boss phases.</li>
-          </ul>
+        <div class="play-grid">
+          <div class="arena-card">
+            <canvas id="game" width="960" height="600" aria-label="Nightfall dungeon arena"></canvas>
+            <div class="map-walls" aria-hidden="true"><span class="map-wall wall-v wall-v-left-top"></span><span class="map-wall wall-v wall-v-right-top"></span><span class="map-wall wall-h wall-h-left"></span><span class="map-wall wall-h wall-h-right"></span><span class="map-wall wall-v wall-v-left-bottom"></span><span class="map-wall wall-v wall-v-right-bottom"></span></div>
+            <div id="arenaMessage" class="arena-message"></div>
+            <div class="boss-bar hidden" id="bossBar"><div class="boss-label"><span id="bossName">JOHN SKELETON</span><b id="bossHealthText">100%</b></div><div class="meter"><i id="bossHealth"></i></div></div>
+            <div class="ability-strip hidden" id="abilityStrip">
+              <button data-ability="blue"><b>Q</b><span>Blue</span><i></i></button><button data-ability="red"><b>E</b><span>Red</span><i></i></button><button data-ability="purple"><b>R</b><span>Purple</span><i></i></button><button data-ability="void"><b>F</b><span>Void</span><i></i></button><button data-ability="nuke"><b>G</b><span>Nuke</span><i></i></button>
+            </div>
+            <div class="mobile-controls" id="mobileControls">
+              <div class="joystick" id="joystick"><div class="joystick-knob" id="joystickKnob"></div></div>
+              <div class="mobile-actions"><button class="touch-action attack-touch" id="attackTouch">FIRE</button><button class="touch-action dash-touch" id="dashTouch">DASH</button></div>
+            </div>
+            <div class="pause-card hidden" id="pauseCard"><p class="eyebrow">RUN PAUSED</p><h3>Take a breath.</h3><button class="primary-button" id="resumeButton">Resume run</button></div>
+          </div>
+          <aside class="loadout-panel">
+            <div class="side-card loadout-card"><div class="card-heading"><span class="eyebrow">YOUR LOADOUT</span><button class="link-button" id="loadoutShop">Shop</button></div><div class="hero-row"><div class="hero-avatar" id="heroAvatar">✦</div><div><b id="heroName">Gojo Mode</b><small id="heroPerk">Limitless user · locked until purchased</small></div></div><div class="weapon-row"><span class="weapon-icon">♢</span><div><b id="weaponName">Bone Pistol</b><small id="weaponInfo">Starting weapon · 25 damage</small></div><span class="ammo-dot">∞</span></div><div class="side-tip"><span>TIP</span><p id="tipText">Keep moving. The skeletons aim where you are, not where you will be.</p></div></div>
+            <div class="side-card floor-card"><span class="eyebrow">DESCENT LOG</span><div id="floorLog" class="floor-log"></div></div>
+          </aside>
         </div>
-      </aside>
-    </section>
-  </main>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-layer hidden" id="modalLayer">
+    <div class="modal" id="heroModal"><button class="close-button" data-close>×</button><p class="eyebrow">SELECT YOUR CHARACTER</p><h2>Choose your original fighter.</h2><div class="hero-choices" id="heroChoices"></div><button class="primary-button" data-close>Save character</button></div>
+    <div class="modal" id="guideModal"><button class="close-button" data-close>×</button><p class="eyebrow">FIELD NOTES</p><h2>Easy to learn. Nice to master.</h2><div class="guide-grid"><div><b>MOVE</b><p><kbd>WASD</kbd> or the left joystick. Your hero glides, so diagonal movement feels natural.</p></div><div><b>AIM + FIRE</b><p><kbd>MOUSE</kbd> + click or <kbd>SPACE</kbd>. On a phone, tap FIRE and the nearest John is targeted.</p></div><div><b>DASH</b><p><kbd>SHIFT</kbd> or DASH. Three charges move you 10 studs in a blink. Empty charges refill after 20 seconds.</p></div><div><b>PROGRESSION</b><p>Start with the <b>Bone Pistol</b>. Clear skeletons for bone coins, buy the guns in order, then unlock the original modes and their abilities.</p></div></div><p class="modal-note">Clear the room to descend. Floor 05 holds the Stage 30 John boss. Floor 10 holds the final John Kaisen.</p></div>
+    <div class="modal shop-modal" id="shopModal"><button class="close-button" data-close>×</button><div class="card-heading"><div><p class="eyebrow">TRAVELING ARMORY</p><h2>Spend your bone coins.</h2></div><span class="modal-balance">◆ <b id="shopPoints">0</b></span></div><div id="shopItems" class="shop-items"></div><p class="modal-note" id="shopMessage">Clear skeletons in the dungeon to earn bone coins. Buy every gun before the modes unlock.</p></div>
+    <div class="modal inventory-modal" id="inventoryModal"><button class="close-button" data-close>×</button><div class="card-heading"><div><p class="eyebrow">RUN INVENTORY</p><h2>Switch your loadout.</h2></div><span class="modal-balance">◆ <b id="inventoryPoints">0</b></span></div><div id="inventoryItems" class="inventory-items"></div><p class="modal-note">Weapons and modes you own can be equipped mid-run. Power-ups are consumed automatically when needed.</p></div>
+    <div class="modal result-modal" id="resultModal"><div id="resultIcon" class="result-icon">✦</div><p class="eyebrow" id="resultEyebrow">FLOOR CLEAR</p><h2 id="resultTitle">A quiet victory.</h2><p id="resultCopy"></p><div class="result-stats"><span><b id="resultCoins">0</b><small>coins found</small></span><span><b id="resultFloor">01</b><small>floor cleared</small></span></div><button class="primary-button" id="resultButton">Descend</button><button class="secondary-button" id="resultShopButton">Visit shop</button></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
   <script src="game.js"></script>
 </body>
 </html>
