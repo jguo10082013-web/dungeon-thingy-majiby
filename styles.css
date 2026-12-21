@@ -241,3 +241,22 @@ h1 span { color: var(--mint); }
   html body .phone-mode .map-walls { bottom: 0 !important; }
 }
 
+.map-walls { display: none !important; }
+
+.best-run-card { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 20px; }
+.best-run-card > div { padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: rgba(10, 15, 25, .4); }
+.best-run-card span, .best-run-card b { display: block; }
+.best-run-card span { color: var(--muted); font: 800 9px ui-monospace, monospace; letter-spacing: 1px; }
+.best-run-card b { margin-top: 5px; color: var(--mint); font-size: 20px; }
+.run-meta { display: flex; align-items: center; gap: 14px; margin-top: 7px; color: var(--muted); font: 800 10px ui-monospace, monospace; letter-spacing: .6px; text-transform: uppercase; }
+.run-meta b { color: var(--mint); }
+.result-stats span:nth-child(n+3) b { font-size: 17px; }
+@media (max-width: 650px) { .best-run-card { margin-top: 15px; }.run-meta { gap: 8px; font-size: 9px; }.result-stats { grid-template-columns: repeat(2, 1fr); } }
+
+.wall-h-north-center { left: 43%; top: 14%; width: 14%; }
+.wall-h-south-center { left: 43%; bottom: 14%; width: 14%; }
+.wall-v-north-center-left { left: 34%; top: 14%; height: 15%; }
+.wall-v-north-center-right { right: 34%; top: 14%; height: 15%; }
+.wall-v-south-center-left { left: 34%; bottom: 14%; height: 15%; }
+.wall-v-south-center-right { right: 34%; bottom: 14%; height: 15%; }
+

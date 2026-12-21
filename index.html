@@ -35,6 +35,7 @@
             <button class="secondary-button" id="shopButton">Open the shop <span class="menu-coins">◆ <b id="menuPoints">0</b></span></button>
           </div>
           <div class="quick-facts"><span><i>10</i> floors</span><span><i>3</i> dash charges</span><span><i>0</i> accounts</span></div>
+          <div class="best-run-card"><div><span>FASTEST DUNGEON</span><b id="bestTime">—</b></div><div><span>DEEPEST ROOM</span><b id="bestRoom">—</b></div></div>
         </div>
         <div class="menu-art" aria-hidden="true">
           <div class="moon"></div><div class="cloud cloud-a"></div><div class="cloud cloud-b"></div>
@@ -46,7 +47,7 @@
 
       <section id="gameScreen" class="screen game-screen hidden">
         <div class="game-header">
-          <div><p class="eyebrow">DUNGEON RUN</p><h2 id="floorTitle">Floor 01 <span>· The Whispering Entry</span></h2></div>
+          <div><p class="eyebrow">DUNGEON RUN</p><h2 id="floorTitle">Floor 01 <span>· The Whispering Entry</span></h2><div class="run-meta"><span id="roomReadout">Room 01 · HEART CHAMBER</span><b id="runTime">00:00</b></div></div>
           <div class="run-actions"><button class="tiny-button" id="runShopButton">Shop</button><button class="tiny-button" id="inventoryButton">Inventory</button><button class="tiny-button" id="menuButton">Menu</button><button class="tiny-button" id="restartButton">Restart floor</button></div>
         </div>
         <div class="hud-row">
@@ -58,8 +59,8 @@
 
         <div class="play-grid">
           <div class="arena-card">
-            <canvas id="game" width="960" height="600" aria-label="Nightfall dungeon arena"></canvas>
-            <div class="map-walls" aria-hidden="true"><span class="map-wall wall-v wall-v-left-top"></span><span class="map-wall wall-v wall-v-right-top"></span><span class="map-wall wall-h wall-h-left"></span><span class="map-wall wall-h wall-h-right"></span><span class="map-wall wall-v wall-v-left-bottom"></span><span class="map-wall wall-v wall-v-right-bottom"></span></div>
+            <canvas id="game" width="1280" height="800" aria-label="Nightfall dungeon arena"></canvas>
+            <div class="map-walls" aria-hidden="true"><span class="map-wall wall-v wall-v-left-top"></span><span class="map-wall wall-v wall-v-right-top"></span><span class="map-wall wall-h wall-h-left"></span><span class="map-wall wall-h wall-h-right"></span><span class="map-wall wall-v wall-v-left-bottom"></span><span class="map-wall wall-v wall-v-right-bottom"></span><span class="map-wall wall-h wall-h-north-center"></span><span class="map-wall wall-h wall-h-south-center"></span><span class="map-wall wall-v wall-v-north-center-left"></span><span class="map-wall wall-v wall-v-north-center-right"></span><span class="map-wall wall-v wall-v-south-center-left"></span><span class="map-wall wall-v wall-v-south-center-right"></span></div>
             <div id="arenaMessage" class="arena-message"></div>
             <div class="boss-bar hidden" id="bossBar"><div class="boss-label"><span id="bossName">JOHN SKELETON</span><b id="bossHealthText">100%</b></div><div class="meter"><i id="bossHealth"></i></div></div>
             <div class="ability-strip hidden" id="abilityStrip">
@@ -84,8 +85,8 @@
     <div class="modal" id="heroModal"><button class="close-button" data-close>×</button><p class="eyebrow">SELECT YOUR CHARACTER</p><h2>Choose your original fighter.</h2><div class="hero-choices" id="heroChoices"></div><button class="primary-button" data-close>Save character</button></div>
     <div class="modal" id="guideModal"><button class="close-button" data-close>×</button><p class="eyebrow">FIELD NOTES</p><h2>Easy to learn. Nice to master.</h2><div class="guide-grid"><div><b>MOVE</b><p><kbd>WASD</kbd> or the left joystick. Your hero glides, so diagonal movement feels natural.</p></div><div><b>AIM + FIRE</b><p><kbd>MOUSE</kbd> + click or <kbd>SPACE</kbd>. On a phone, tap FIRE and the nearest John is targeted.</p></div><div><b>DASH</b><p><kbd>SHIFT</kbd> or DASH. Three charges move you 10 studs in a blink. Empty charges refill after 20 seconds.</p></div><div><b>PROGRESSION</b><p>Start with the <b>Bone Pistol</b>. Clear skeletons for bone coins, buy the guns in order, then unlock the original modes and their abilities.</p></div></div><p class="modal-note">Clear the room to descend. Floor 05 holds the Stage 30 John boss. Floor 10 holds the final John Kaisen.</p></div>
     <div class="modal shop-modal" id="shopModal"><button class="close-button" data-close>×</button><div class="card-heading"><div><p class="eyebrow">TRAVELING ARMORY</p><h2>Spend your bone coins.</h2></div><span class="modal-balance">◆ <b id="shopPoints">0</b></span></div><div id="shopItems" class="shop-items"></div><p class="modal-note" id="shopMessage">Clear skeletons in the dungeon to earn bone coins. Buy every gun before the modes unlock.</p></div>
-    <div class="modal inventory-modal" id="inventoryModal"><button class="close-button" data-close>×</button><div class="card-heading"><div><p class="eyebrow">RUN INVENTORY</p><h2>Switch your loadout.</h2></div><span class="modal-balance">◆ <b id="inventoryPoints">0</b></span></div><div id="inventoryItems" class="inventory-items"></div><p class="modal-note">Weapons and modes you own can be equipped mid-run. Power-ups are consumed automatically when needed.</p></div>
-    <div class="modal result-modal" id="resultModal"><div id="resultIcon" class="result-icon">✦</div><p class="eyebrow" id="resultEyebrow">FLOOR CLEAR</p><h2 id="resultTitle">A quiet victory.</h2><p id="resultCopy"></p><div class="result-stats"><span><b id="resultCoins">0</b><small>coins found</small></span><span><b id="resultFloor">01</b><small>floor cleared</small></span></div><button class="primary-button" id="resultButton">Descend</button><button class="secondary-button" id="resultShopButton">Visit shop</button></div>
+    <div class="modal inventory-modal" id="inventoryModal"><button class="close-button" data-close>×</button><div class="card-heading"><div><p class="eyebrow">RUN INVENTORY</p><h2>Switch your loadout.</h2></div><span class="modal-balance">◆ <b id="inventoryPoints">0</b></span></div><div id="inventoryItems" class="inventory-items"></div><p class="modal-note">Weapons and modes can be equipped or unequipped mid-run. Power-ups are consumed automatically when needed.</p></div>
+    <div class="modal result-modal" id="resultModal"><div id="resultIcon" class="result-icon">✦</div><p class="eyebrow" id="resultEyebrow">FLOOR CLEAR</p><h2 id="resultTitle">A quiet victory.</h2><p id="resultCopy"></p><div class="result-stats"><span><b id="resultCoins">0</b><small>coins found</small></span><span><b id="resultFloor">01</b><small>floor cleared</small></span><span><b id="resultBestTime">—</b><small>fastest clear</small></span><span><b id="resultBestRoom">—</b><small>deepest room</small></span></div><button class="primary-button" id="resultButton">Descend</button><button class="secondary-button" id="resultShopButton">Visit shop</button></div>
   </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="game.js"></script>
